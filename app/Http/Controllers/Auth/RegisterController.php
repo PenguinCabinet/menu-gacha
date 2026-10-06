@@ -17,8 +17,10 @@ class RegisterController extends Controller
     public function register(Request $request)
     {
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:255', 'unique:users,name'],
+            'name' => ['required', 'string', 'max:255', 'unique:users,name', 'not_regex:/\./'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'name.not_regex' => 'ユーザー名に「.」は使用できません。',
         ]);
 
         // User model has a hashed cast on password, so plain password will be hashed.

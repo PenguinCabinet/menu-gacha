@@ -21,7 +21,9 @@ Route::get('/menu/{id}', [MenuGachaController::class, 'show'])
     ->whereNumber('id')
     ->name('menu-gachas.show');
 
-Route::get('/u/{name}', [UserPageController::class, 'show'])->name('users.show');
+Route::get('/u/{name}.json', [UserPageController::class, 'json'])->where('name', '[^/.]+')->name('users.json');
+
+Route::get('/u/{name}', [UserPageController::class, 'show'])->where('name', '[^/.]+')->name('users.show');
 
 Route::middleware('auth')->group(function () {
     Route::get('/dashboard', function (Request $request) {

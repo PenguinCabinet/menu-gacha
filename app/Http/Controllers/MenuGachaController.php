@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Models\MenuGacha;
+use App\Support\MenuGachaCsvImporter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class MenuGachaController extends Controller
@@ -107,6 +109,54 @@ class MenuGachaController extends Controller
         return redirect()
             ->route('menu-gachas.show', ['id' => $menuGacha->getKey(), 'tab' => 'edit'])
             ->with('message', '食事を追加しました。');
+    }
+
+    public function importCsv(Request $request, int $id, MenuGachaCsvImporter $csvImporter): RedirectResponse
+    {
+        $menuGacha = $request->user()->menuGachas()->findOrFail($id);
+        $validated = $request->validate([
+            'csv_file' => ['required', 'file', 'extensions:csv', 'max:2048'],
+            'confirmed' => ['sometimes', 'boolean'],
+        ]);
+
+        $csv = $csvImporter->parse($validated['csv_file']);
+        $isConfirmed = $request->boolean('confirmed');
+
+        DB::transaction(function () use ($menuGacha, $csv, $isConfirmed): void {
+            if (($menuGacha->items()->exists() || $menuGacha->flags()->exists()) && ! $isConfirmed) {
+                throw ValidationException::withMessages([
+                    'csv_file' => '既存データがあります。置き換えを確認してからCSVを読み込んでください。',
+                ]);
+            }
+
+            $menuGacha->items()->delete();
+            $menuGacha->flags()->delete();
+
+            $flagIdsByName = [];
+
+            foreach ($csv['flags'] as $flagName) {
+                $flagIdsByName[$flagName] = $menuGacha->flags()->create(['name' => $flagName])->getKey();
+            }
+
+            foreach ($csv['items'] as $itemData) {
+                $item = $menuGacha->items()->create([
+                    'item_name' => $itemData['name'],
+                    'price' => $itemData['price'],
+                ]);
+                $item->flags()->sync(array_map(
+                    static fn (string $flagName): int => $flagIdsByName[$flagName],
+                    $itemData['flag_names'],
+                ));
+            }
+        });
+
+        return redirect()
+            ->route('menu-gachas.show', ['id' => $menuGacha->getKey(), 'tab' => 'edit'])
+            ->with('message', sprintf(
+                'CSVから食事%d件、フラグ%d件を読み込みました。',
+                count($csv['items']),
+                count($csv['flags']),
+            ));
     }
 
     public function destroyItem(Request $request, int $id, int $itemId): RedirectResponse|JsonResponse

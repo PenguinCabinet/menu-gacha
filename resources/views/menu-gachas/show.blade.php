@@ -213,6 +213,42 @@
                                 <hr class="my-4">
                                 <h2 class="h5 fw-bold mb-3">食事を編集</h2>
 
+                            <div class="border rounded p-3 bg-white mb-4">
+                                <h3 class="h6 fw-bold mb-2">CSVから一括登録</h3>
+                                <p class="text-secondary small mb-3">
+                                    先頭行を <code>menu,price,フラグ名...</code> とし、フラグの値は1がオン、0がオフです。フラグ列名はそのままフラグ名として登録されます。UTF-8またはShift_JIS、2MB以下、食事1,000件・フラグ50個まで対応します。
+                                </p>
+                                <form
+                                    id="menu-gacha-csv-import-form"
+                                    method="POST"
+                                    action="{{ route('menu-gachas.items.import', ['id' => $menuGacha->getKey()]) }}"
+                                    enctype="multipart/form-data"
+                                    data-has-existing-data="{{ ($menuGacha->items->isNotEmpty() || $menuGacha->flags->isNotEmpty()) ? 'true' : 'false' }}"
+                                >
+                                    @csrf
+                                    <input type="hidden" id="csv-import-confirmed" name="confirmed" value="0">
+                                    <div class="row g-2 align-items-end">
+                                        <div class="col-md">
+                                            <label for="menu-gacha-csv-file" class="form-label">CSVファイル</label>
+                                            <input
+                                                type="file"
+                                                id="menu-gacha-csv-file"
+                                                name="csv_file"
+                                                class="form-control @error('csv_file') is-invalid @enderror"
+                                                accept=".csv,text/csv"
+                                                required
+                                            >
+                                            @error('csv_file')
+                                                <div class="invalid-feedback">{{ $message }}</div>
+                                            @enderror
+                                        </div>
+                                        <div class="col-md-auto d-grid">
+                                            <button type="submit" class="btn btn-outline-primary">CSVを読み込む</button>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+
                             <div id="edit-items" class="d-flex flex-column gap-3 mb-4">
                                 @forelse ($menuGacha->items as $item)
                                     <div id="edit-item-{{ $item->getKey() }}" class="row g-2 align-items-end border rounded p-3 bg-white">
@@ -384,6 +420,30 @@
                                 </div>
                             </form>
                             <button type="submit" form="menu-gacha-edit-form" class="btn btn-primary position-fixed bottom-0 end-0 m-3 m-md-4 shadow" style="z-index: 1030;">保存</button>
+
+                            <div
+                                class="modal fade"
+                                id="csv-import-confirmation-modal"
+                                tabindex="-1"
+                                aria-labelledby="csv-import-confirmation-title"
+                                aria-hidden="true"
+                            >
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content">
+                                        <div class="modal-header">
+                                            <h2 class="modal-title fs-5" id="csv-import-confirmation-title">メニューデータを置き換えますか？</h2>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="閉じる"></button>
+                                        </div>
+                                        <div class="modal-body">
+                                            CSVを読み込むと、登録済みの食事{{ $menuGacha->items->count() }}件とフラグ{{ $menuGacha->flags->count() }}件がすべて置き換わり、未保存の変更も破棄されます。
+                                        </div>
+                                        <div class="modal-footer">
+                                            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">キャンセル</button>
+                                            <button type="button" id="confirm-csv-import" class="btn btn-danger">置き換える</button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </section>
                         @endif
                     </div>

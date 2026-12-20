@@ -137,6 +137,29 @@ if (typeof document !== 'undefined') {
             submitMenuForm(editForm, saveButton);
         });
 
+        const csvImportForm = document.getElementById('menu-gacha-csv-import-form');
+        if (csvImportForm) {
+            const csvImportConfirmationModal = new bootstrap.Modal(
+                document.getElementById('csv-import-confirmation-modal'),
+            );
+            const confirmedInput = document.getElementById('csv-import-confirmed');
+
+            csvImportForm.addEventListener('submit', (event) => {
+                if (csvImportForm.dataset.hasExistingData !== 'true' || confirmedInput.value === '1') {
+                    return;
+                }
+
+                event.preventDefault();
+                csvImportConfirmationModal.show();
+            });
+
+            document.getElementById('confirm-csv-import').addEventListener('click', () => {
+                confirmedInput.value = '1';
+                csvImportConfirmationModal.hide();
+                csvImportForm.requestSubmit();
+            });
+        }
+
         const itemList = document.getElementById('edit-items');
         const addItemForm = document.getElementById('add-item-form');
 

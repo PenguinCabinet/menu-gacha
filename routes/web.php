@@ -39,6 +39,9 @@ Route::middleware('auth')->group(function () {
     Route::post('/menu/{id}/items', [MenuGachaController::class, 'storeItem'])
         ->whereNumber('id')
         ->name('menu-gachas.items.store');
+    Route::post('/menu/{id}/items/import', [MenuGachaController::class, 'importCsv'])
+        ->whereNumber('id')
+        ->name('menu-gachas.items.import');
     Route::delete('/menu/{id}/items/{itemId}', [MenuGachaController::class, 'destroyItem'])
         ->whereNumber('id')
         ->whereNumber('itemId')

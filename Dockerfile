@@ -1,14 +1,14 @@
 FROM node:22-bookworm-slim AS frontend
 
 WORKDIR /app
-COPY package.json ./
-RUN npm install
+COPY package.json package-lock.json ./
+RUN npm ci
 COPY . .
 RUN npm run build
 
 FROM litestream/litestream:0.5.15 AS litestream
 
-FROM php:8.5-apache
+FROM php:8.5.14-apache-bookworm
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends fonts-noto-cjk libfreetype6-dev libonig-dev libsqlite3-dev libxml2-dev libzip-dev unzip \
